@@ -9,7 +9,7 @@ venv/
 
 # Honeypot output and keys. Real logs hold other people's IPs and passwords,
 # and the host key is private, so neither belongs in the repo.
-honeypot.jsonl
+/honeypot.jsonl
 *_auth.log
 honeypot_host_key
 *.key

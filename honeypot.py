@@ -85,3 +85,204 @@ class EventLog:
             with self.path.open("a", encoding="utf-8") as f:
                 f.write(line + "\n")
         return record
+
+
+class HoneypotServer(paramiko.ServerInterface):
+    """Answers paramiko's questions about one connection.
+
+    Every check_auth_* method logs the attempt and returns AUTH_FAILED, so
+    the client is never let in. Channels (shells, commands, port forwards)
+    are always refused.
+    """
+
+    def __init__(self, events, session, src_ip, src_port):
+        self.events = events
+        self.session = session
+        self.src_ip = src_ip
+        self.src_port = src_port
+        self.attempts = 0
+
+    def _log_auth(self, method, username, **extra):
+        self.attempts += 1
+        self.events.write(
+            "auth",
+            session=self.session,
+            src_ip=self.src_ip,
+            src_port=self.src_port,
+            method=method,
+            username=clean(username),
+            **extra,
+        )
+
+    def get_allowed_auths(self, username):
+        # Offer both, so we also see clients that try keys first.
+        return "password,publickey"
+
+    def check_auth_none(self, username):
+        # Every SSH client asks "can I log in with no password?" first, to
+        # learn which methods are allowed. It isn't a real guess, so skip it.
+        return paramiko.AUTH_FAILED
+
+    def check_auth_password(self, username, password):
+        self._log_auth("password", username, password=clean(password))
+        return paramiko.AUTH_FAILED
+
+    def check_auth_publickey(self, username, key):
+        self._log_auth(
+            "publickey",
+            username,
+            key_type=key.get_name(),
+            key_fingerprint=key.fingerprint,
+        )
+        return paramiko.AUTH_FAILED
+
+    def check_channel_request(self, kind, chanid):
+        return paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
+
+
+def load_host_key(path):
+    """Load the server's host key, or make one the first time it runs.
+
+    The key is what a client sees as the server's fingerprint. Keeping the
+    same key between runs stops repeat visitors from noticing it changed.
+    It is not your real SSH host key and must not be one.
+    """
+    path = Path(path)
+    if path.exists():
+        return paramiko.RSAKey(filename=str(path))
+    key = paramiko.RSAKey.generate(2048)
+    key.write_private_key_file(str(path))
+    path.chmod(0o600)
+    log.info("created new host key at %s", path)
+    return key
+
+def handle_connection(client, address, host_key, events, banner):
+    """Run one SSH conversation from start to finish, then close it."""
+    src_ip, src_port = address[0], address[1]
+    session = uuid.uuid4().hex[:8]
+    started = time.monotonic()
+    events.write("connect", session=session, src_ip=src_ip, src_port=src_port)
+
+    server = HoneypotServer(events, session, src_ip, src_port)
+    transport = None
+    try:
+        client.settimeout(CONNECTION_TIMEOUT)
+        transport = paramiko.Transport(client)
+        transport.local_version = banner
+        transport.add_server_key(host_key)
+        transport.start_server(server=server)
+
+        # remote_version is only known once the handshake has started.
+        events.write(
+            "client_version",
+            session=session,
+            src_ip=src_ip,
+            client_version=clean(transport.remote_version),
+        )
+
+        # Wait until the client gives up, runs out of attempts, or times out.
+        deadline = started + CONNECTION_TIMEOUT
+        while transport.is_active() and time.monotonic() < deadline:
+            if server.attempts >= MAX_AUTH_ATTEMPTS:
+                break
+            time.sleep(0.2)
+    except (paramiko.SSHException, EOFError, OSError) as exc:
+        # Port scanners often connect and hang up without speaking SSH.
+        events.write("error", session=session, src_ip=src_ip, error=clean(type(exc).__name__))
+    finally:
+        if transport is not None:
+            transport.close()
+        client.close()
+        events.write(
+            "disconnect",
+            session=session,
+            src_ip=src_ip,
+            auth_attempts=server.attempts,
+            duration_s=round(time.monotonic() - started, 2),
+        )
+
+
+class Honeypot:
+    """Listens on a port and hands each connection to its own thread."""
+
+    def __init__(self, host, port, log_path, key_path, banner=DEFAULT_BANNER):
+        self.host = host
+        self.port = port
+        self.events = EventLog(log_path)
+        self.host_key = load_host_key(key_path)
+        self.banner = banner
+        self._slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+        self._stop = threading.Event()
+        self.sock = None
+
+    def bind(self):
+        """Open the listening socket. Port 0 picks a free port (used by tests)."""
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.sock.bind((self.host, self.port))
+        self.sock.listen(100)
+        self.sock.settimeout(1.0)
+        self.port = self.sock.getsockname()[1]
+        return self.port
+
+    def serve_forever(self):
+        if self.sock is None:
+            self.bind()
+        log.info("listening on %s:%d, logging to %s", self.host, self.port, self.events.path)
+        while not self._stop.is_set():
+            try:
+                client, address = self.sock.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            if not self._slots.acquire(blocking=False):
+                # Too busy: drop the connection rather than queue it.
+                client.close()
+                continue
+            threading.Thread(
+                target=self._run, args=(client, address), daemon=True
+            ).start()
+
+    def _run(self, client, address):
+        try:
+            handle_connection(client, address, self.host_key, self.events, self.banner)
+        finally:
+            self._slots.release()
+
+    def stop(self):
+        self._stop.set()
+        if self.sock is not None:
+            self.sock.close()
+
+
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description="Low-interaction SSH honeypot that logs login attempts to JSON Lines.")
+    p.add_argument("--host", default="127.0.0.1",
+                   help="address to listen on (default 127.0.0.1; in a lab VM, use its host-only IP)")
+    p.add_argument("--port", type=int, default=2222, help="port to listen on (default 2222)")
+    p.add_argument("--log", default="honeypot.jsonl", help="JSON Lines file to append events to")
+    p.add_argument("--key", default="honeypot_host_key", help="host key file (created if missing)")
+    p.add_argument("--banner", default=DEFAULT_BANNER, help="SSH version string the server shows")
+    return p.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    # paramiko logs a traceback for every scanner that hangs up early; keep it quiet.
+    logging.getLogger("paramiko").setLevel(logging.CRITICAL)
+    if args.port < 1024:
+        log.warning("ports below 1024 need root; run as a normal user on a high port instead")
+    pot = Honeypot(args.host, args.port, args.log, args.key, args.banner)
+    try:
+        pot.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        pot.stop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,38 @@
+{"ts": "2026-11-28T14:00:00.000Z", "event": "connect", "session": "3f9a1c07", "src_ip": "192.168.56.20", "src_port": 50143}
+{"ts": "2026-11-28T14:00:00.400Z", "event": "client_version", "session": "3f9a1c07", "src_ip": "192.168.56.20", "client_version": "SSH-2.0-libssh_0.10.6"}
+{"ts": "2026-11-28T14:00:00.600Z", "event": "auth", "session": "3f9a1c07", "src_ip": "192.168.56.20", "src_port": 50143, "method": "password", "username": "root", "password": "123456"}
+{"ts": "2026-11-28T14:00:01.700Z", "event": "auth", "session": "3f9a1c07", "src_ip": "192.168.56.20", "src_port": 50143, "method": "password", "username": "root", "password": "password"}
+{"ts": "2026-11-28T14:00:02.800Z", "event": "auth", "session": "3f9a1c07", "src_ip": "192.168.56.20", "src_port": 50143, "method": "password", "username": "root", "password": "admin"}
+{"ts": "2026-11-28T14:00:03.900Z", "event": "auth", "session": "3f9a1c07", "src_ip": "192.168.56.20", "src_port": 50143, "method": "password", "username": "root", "password": "toor"}
+{"ts": "2026-11-28T14:00:05.000Z", "event": "auth", "session": "3f9a1c07", "src_ip": "192.168.56.20", "src_port": 50143, "method": "password", "username": "root", "password": "root"}
+{"ts": "2026-11-28T14:00:06.100Z", "event": "auth", "session": "3f9a1c07", "src_ip": "192.168.56.20", "src_port": 50143, "method": "password", "username": "root", "password": "12345678"}
+{"ts": "2026-11-28T14:00:07.400Z", "event": "disconnect", "session": "3f9a1c07", "src_ip": "192.168.56.20", "auth_attempts": 6, "duration_s": 7.4}
+{"ts": "2026-11-28T14:00:09.000Z", "event": "connect", "session": "8b21e4d2", "src_ip": "192.168.56.20", "src_port": 50158}
+{"ts": "2026-11-28T14:00:09.400Z", "event": "client_version", "session": "8b21e4d2", "src_ip": "192.168.56.20", "client_version": "SSH-2.0-libssh_0.10.6"}
+{"ts": "2026-11-28T14:00:09.600Z", "event": "auth", "session": "8b21e4d2", "src_ip": "192.168.56.20", "src_port": 50158, "method": "password", "username": "admin", "password": "admin"}
+{"ts": "2026-11-28T14:00:10.700Z", "event": "auth", "session": "8b21e4d2", "src_ip": "192.168.56.20", "src_port": 50158, "method": "password", "username": "admin", "password": "password"}
+{"ts": "2026-11-28T14:00:11.800Z", "event": "auth", "session": "8b21e4d2", "src_ip": "192.168.56.20", "src_port": 50158, "method": "password", "username": "admin", "password": "123456"}
+{"ts": "2026-11-28T14:00:12.900Z", "event": "auth", "session": "8b21e4d2", "src_ip": "192.168.56.20", "src_port": 50158, "method": "password", "username": "admin", "password": "admin123"}
+{"ts": "2026-11-28T14:00:14.200Z", "event": "disconnect", "session": "8b21e4d2", "src_ip": "192.168.56.20", "auth_attempts": 4, "duration_s": 5.2}
+{"ts": "2026-11-28T14:00:40.000Z", "event": "connect", "session": "c04d77e1", "src_ip": "203.0.113.45", "src_port": 41822}
+{"ts": "2026-11-28T14:00:40.400Z", "event": "client_version", "session": "c04d77e1", "src_ip": "203.0.113.45", "client_version": "SSH-2.0-Go"}
+{"ts": "2026-11-28T14:00:40.600Z", "event": "auth", "session": "c04d77e1", "src_ip": "203.0.113.45", "src_port": 41822, "method": "password", "username": "root", "password": "123456"}
+{"ts": "2026-11-28T14:00:41.700Z", "event": "auth", "session": "c04d77e1", "src_ip": "203.0.113.45", "src_port": 41822, "method": "password", "username": "ubuntu", "password": "ubuntu"}
+{"ts": "2026-11-28T14:00:42.800Z", "event": "auth", "session": "c04d77e1", "src_ip": "203.0.113.45", "src_port": 41822, "method": "password", "username": "pi", "password": "raspberry"}
+{"ts": "2026-11-28T14:00:43.900Z", "event": "auth", "session": "c04d77e1", "src_ip": "203.0.113.45", "src_port": 41822, "method": "password", "username": "oracle", "password": "oracle"}
+{"ts": "2026-11-28T14:00:45.200Z", "event": "disconnect", "session": "c04d77e1", "src_ip": "203.0.113.45", "auth_attempts": 4, "duration_s": 5.2}
+{"ts": "2026-11-28T14:01:35.000Z", "event": "connect", "session": "5e6f0a93", "src_ip": "198.51.100.23", "src_port": 60311}
+{"ts": "2026-11-28T14:01:35.400Z", "event": "client_version", "session": "5e6f0a93", "src_ip": "198.51.100.23", "client_version": "SSH-2.0-paramiko_3.4.0"}
+{"ts": "2026-11-28T14:01:35.600Z", "event": "auth", "session": "5e6f0a93", "src_ip": "198.51.100.23", "src_port": 60311, "method": "password", "username": "test", "password": "test"}
+{"ts": "2026-11-28T14:01:36.700Z", "event": "auth", "session": "5e6f0a93", "src_ip": "198.51.100.23", "src_port": 60311, "method": "password", "username": "user", "password": "user"}
+{"ts": "2026-11-28T14:01:37.800Z", "event": "auth", "session": "5e6f0a93", "src_ip": "198.51.100.23", "src_port": 60311, "method": "password", "username": "postgres", "password": "postgres"}
+{"ts": "2026-11-28T14:01:38.900Z", "event": "auth", "session": "5e6f0a93", "src_ip": "198.51.100.23", "src_port": 60311, "method": "password", "username": "root", "password": "password"}
+{"ts": "2026-11-28T14:01:40.200Z", "event": "disconnect", "session": "5e6f0a93", "src_ip": "198.51.100.23", "auth_attempts": 4, "duration_s": 5.2}
+{"ts": "2026-11-28T14:02:10.000Z", "event": "connect", "session": "91aa20bf", "src_ip": "203.0.113.45", "src_port": 41850}
+{"ts": "2026-11-28T14:02:10.400Z", "event": "client_version", "session": "91aa20bf", "src_ip": "203.0.113.45", "client_version": "SSH-2.0-OpenSSH_9.6"}
+{"ts": "2026-11-28T14:02:10.600Z", "event": "auth", "session": "91aa20bf", "src_ip": "203.0.113.45", "src_port": 41850, "method": "publickey", "username": "git", "key_type": "ssh-ed25519", "key_fingerprint": "SHA256:Vr0mHq1s5yYJ0Tn8wq2V3cXo3cW1h0kR7zE9pL4aBcD"}
+{"ts": "2026-11-28T14:02:11.700Z", "event": "auth", "session": "91aa20bf", "src_ip": "203.0.113.45", "src_port": 41850, "method": "password", "username": "git", "password": "git"}
+{"ts": "2026-11-28T14:02:12.000Z", "event": "disconnect", "session": "91aa20bf", "src_ip": "203.0.113.45", "auth_attempts": 2, "duration_s": 2.0}
+{"ts": "2026-11-28T14:02:50.000Z", "event": "connect", "session": "d17e5530", "src_ip": "198.51.100.77", "src_port": 33012}
+{"ts": "2026-11-28T14:02:50.100Z", "event": "error", "session": "d17e5530", "src_ip": "198.51.100.77", "error": "SSHException"}
+{"ts": "2026-11-28T14:02:50.100Z", "event": "disconnect", "session": "d17e5530", "src_ip": "198.51.100.77", "auth_attempts": 0, "duration_s": 0.1}

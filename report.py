@@ -87,15 +87,49 @@ def print_report(summary, top=10, out=sys.stdout):
     section("source IPs", summary["ips"])
     section("client versions", summary["client_versions"])
 
+def to_authlog_line(event, hostname="honeypot"):
+    """Turn one password attempt into an sshd 'Failed password' line.
+
+    Example output:
+        Nov 28 14:02:11 honeypot sshd[41725]: Failed password for invalid user admin from 192.168.56.20 port 50143 ssh2
+    """
+    ts = datetime.strptime(event["ts"], "%Y-%m-%dT%H:%M:%S.%fZ")
+    stamp = f"{ts:%b} {ts.day:>2} {ts:%H:%M:%S}"
+    # auth.log fields are split on spaces, so a username with a space in it
+    # would break the line. Replace whitespace so the line still parses.
+    user = re.sub(r"\s", "_", event.get("username") or "") or "_"
+    # Give each session a stable fake process id, like sshd forks per connection.
+    pid = 10000 + int(event.get("session", "0") or "0", 16) % 90000
+    invalid = "" if user in REAL_ACCOUNTS else "invalid user "
+    return (
+        f"{stamp} {hostname} sshd[{pid}]: Failed password for {invalid}{user} "
+        f"from {event.get('src_ip')} port {event.get('src_port', 0)} ssh2"
+    )
+
+
+def write_authlog(events, path, hostname="honeypot"):
+    lines = [
+        to_authlog_line(e, hostname)
+        for e in events
+        if e.get("event") == "auth" and e.get("method") == "password"
+    ]
+    with open(path, "w", encoding="utf-8") as f:
+        for line in lines:
+            f.write(line + "\n")
+    return len(lines)
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Summarize an ssh-honeypot JSON Lines log.")
     p.add_argument("log", help="path to honeypot.jsonl")
     p.add_argument("--top", type=int, default=10, help="how many entries to show per list (default 10)")
+    p.add_argument("--authlog", metavar="FILE", help="also write password attempts as auth.log lines")
     args = p.parse_args(argv)
 
     events = load_events(args.log)
     print_report(summarize(events), top=args.top)
+    if args.authlog:
+        count = write_authlog(events, args.authlog)
+        print(f"\nWrote {count} auth.log line(s) to {args.authlog}")
     return 0
 
 
